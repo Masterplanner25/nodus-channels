@@ -43,30 +43,24 @@ After changing a type's fields or the protocol, run the dependents' suites too:
 
 - **Every protocol member is required by `isinstance`.** `ChannelAdapter` declares
   `channel_id` and `info` (properties) and `connect`, `disconnect`, `send`, `subscribe`,
-  `health_check`. A runtime-checkable protocol checks all of them, so the CHANGELOG's
-  "Optional: `connect()`, `disconnect()`, `health_check()`" is wrong: a class without them
-  fails `isinstance(x, ChannelAdapter)`. Adding a member to the protocol makes every
+  `health_check`. A runtime-checkable protocol checks all of them: a class without
+  `connect()`, `disconnect()` or `health_check()` fails `isinstance(x, ChannelAdapter)`
+  (the 0.1.0 CHANGELOG called them optional until 2026-12-05). Adding a member to the protocol makes every
   existing adapter stop passing that check.
-- **The README and the 0.1.0 CHANGELOG describe fields and methods the code does not
-  have** (checked 2026-12-05 by running the README's blocks). The code has
-  `Attachment(type, mime_type, url, content, filename, size_bytes)`, not `media_type`;
-  `Message(id, channel_id, sender, content, timestamp, ...)`, not `peer` / `text` /
-  `received_at`; `ChannelRegistry.list()`, not `list_all()`;
-  `HealthMonitor.record_failure(channel_id, error)`, not `reason=`. Code against
-  `nodus_channels/`, and run an example before documenting it.
+- **Code against `nodus_channels/`, and run an example before documenting it.** Until
+  2026-12-05 the README and the 0.1.0 CHANGELOG described `Attachment.media_type`,
+  `Message.peer` / `.text`, `registry.list_all()` and `record_failure(reason=)`, none of
+  which ever existed.
 
 ## Version: one place
 
 `pyproject.toml` (`version =`). There is no `__version__` in the package. The README's
 **Status** line and `llms.txt` repeat it in prose.
 
-`llms.txt` still says "v0.1.0 — prepared, not yet published"; 0.1.0 has been on PyPI
-since 2026-06-01.
-
 ## Release
 
-Published on PyPI (0.1.0). There is **no git tag and no GitHub release** for 0.1.0,
-although `CHANGELOG.md` links to `releases/tag/v0.1.0`.
+Published on PyPI (0.1.0). There is **no git tag and no GitHub release** for 0.1.0;
+`CHANGELOG.md` links 0.1.0 to its PyPI page.
 
 1. `CHANGELOG.md` `[Unreleased]` → `[X.Y.Z] — date`; bump `pyproject.toml`, the README
    Status line and `llms.txt`.

@@ -16,39 +16,48 @@ Initial release.
 ### Added
 
 - **`Peer`** — messaging identity within a channel. Fields: `id`,
-  `display_name`, `channel_id`, optional `metadata`.
+  `channel_id`, optional `display_name`, `raw`.
 
-- **`Attachment`** — file or media attached to a message. Fields: `url`,
-  `media_type`, optional `filename`, `size_bytes`.
+- **`Attachment`** — file or media attached to a message. Fields: `type`,
+  optional `mime_type`, `url`, `content`, `filename`, `size_bytes`.
 
 - **`Message`** — normalized inbound message from any channel. Fields: `id`,
-  `channel_id`, `peer`, `text`, `attachments`, `thread_id`, `reply_to_id`,
-  `received_at`, `metadata`.
+  `channel_id`, `sender`, `content`, `timestamp`, `attachments`,
+  `reply_to_id`, `thread_id`, `raw`.
 
 - **`ChannelInfo`** — static capabilities and limits for a channel. Fields:
-  `id`, `display_name`, `max_message_length`, `supports_threads`,
-  `supports_attachments`, `supports_reactions`.
+  `id`, `display_name`, `supports_threads`, `supports_markdown`,
+  `max_message_length`, `supports_attachments`.
 
-- **`ChannelAdapter`** — `@runtime_checkable` Protocol. Required properties:
-  `channel_id` (str) and `info` (ChannelInfo). Required methods: `send()`,
-  `subscribe()`. Optional: `connect()`, `disconnect()`, `health_check()`.
+- **`ChannelAdapter`** — `@runtime_checkable` Protocol. Properties:
+  `channel_id` (str) and `info` (ChannelInfo). Methods: `connect()`,
+  `disconnect()`, `send()`, `subscribe()`, `health_check()`. All seven are
+  required for `isinstance(x, ChannelAdapter)`.
 
 - **`ChannelRegistry`** — thread-safe adapter registry. `register`,
-  `unregister`, `get`, `list_all`, `len`.
+  `unregister`, `get`, `list`, `in`, `len`.
 
 - **`ChannelHealth`** — status constants: `CONNECTED`, `DEGRADED`,
   `DISCONNECTED`.
 
 - **`HealthSnapshot`** — point-in-time health for one channel. Fields:
-  `channel_id`, `status`, `failure_count`, `success_count`, `last_error`,
-  `last_success_at`, `last_failure_at`.
+  `channel_id`, `status`, `last_success`, `failure_count`, `last_error`;
+  `is_healthy` property.
 
 - **`HealthMonitor`** — records success/failure events and derives health
-  status. `record_success(channel_id)`, `record_failure(channel_id, reason)`,
-  `snapshot(channel_id)`.
+  status (DEGRADED at 3 consecutive failures, DISCONNECTED at 10).
+  `record_success(channel_id)`, `record_failure(channel_id, error)`,
+  `snapshot(channel_id)`, `all_snapshots()`, `is_healthy(channel_id)`.
+
+*(This entry was corrected on 2026-12-05 against the 0.1.0 code, which the
+current modules still match. It had listed fields and methods that never
+existed — `media_type`, `peer`, `text`, `received_at`, `metadata`,
+`supports_reactions`, `list_all`, `success_count`, `last_failure_at`, a
+`reason` argument — and called `connect`, `disconnect` and `health_check`
+optional.)*
 
 - **24 tests** across three test files (health, registry, types).
 
 - **No required dependencies** — pure stdlib.
 
-[0.1.0]: https://github.com/Masterplanner25/nodus-channels/releases/tag/v0.1.0
+[0.1.0]: https://pypi.org/project/nodus-channels/0.1.0/

@@ -36,16 +36,18 @@ pip install nodus-channels
 ## Core types
 
 ```python
+from datetime import datetime, timezone
 from nodus_channels import Message, Peer, Attachment, ChannelInfo
 
-peer = Peer(id="U123", display_name="Alice", channel_id="slack")
+peer = Peer(id="U123", channel_id="slack", display_name="Alice")
 
 msg = Message(
     id="msg-001",
     channel_id="slack",
-    peer=peer,
-    text="Hello, agent!",
-    attachments=[Attachment(url="https://...", media_type="image/png")],
+    sender=peer,
+    content="Hello, agent!",
+    timestamp=datetime.now(timezone.utc),
+    attachments=[Attachment(type="image", mime_type="image/png", url="https://...")],
 )
 
 info = ChannelInfo(
@@ -57,6 +59,13 @@ info = ChannelInfo(
 )
 ```
 
+| Type | Fields (defaults) |
+|---|---|
+| `Peer` | `id`, `channel_id`, `display_name=None`, `raw={}` |
+| `Attachment` | `type` (`"image"`, `"video"`, `"audio"`, `"file"`, `"sticker"`), `mime_type=None`, `url=None`, `content=None` (bytes), `filename=None`, `size_bytes=None` |
+| `Message` | `id`, `channel_id`, `sender` (`Peer`), `content`, `timestamp`, `attachments=[]`, `reply_to_id=None`, `thread_id=None`, `raw={}` |
+| `ChannelInfo` | `id`, `display_name`, `supports_threads=False`, `supports_markdown=True`, `max_message_length=4000`, `supports_attachments=True` |
+
 ---
 
 ## ChannelAdapter protocol
@@ -64,7 +73,7 @@ info = ChannelInfo(
 Concrete adapters implement this protocol:
 
 ```python
-from nodus_channels import ChannelAdapter, ChannelInfo, Message
+from nodus_channels import Attachment, ChannelAdapter, ChannelInfo, Message
 from typing import AsyncIterator
 
 class SlackAdapter:
@@ -75,19 +84,31 @@ class SlackAdapter:
     def info(self) -> ChannelInfo:
         return ChannelInfo(id="slack", display_name="Slack")
 
-    async def send(self, content: str, peer_id: str, **kwargs) -> str:
-        # returns message ID
+    async def connect(self) -> None: ...
+    async def disconnect(self) -> None: ...
+
+    async def send(self, content: str, peer_id: str, *, thread_id: str | None = None,
+                   reply_to_id: str | None = None,
+                   attachments: list[Attachment] | None = None) -> str:
+        # returns the platform's message ID
         ...
 
     def subscribe(self) -> AsyncIterator[Message]:
         # yields inbound messages
         ...
 
+    async def health_check(self) -> bool:
+        return True
+
 assert isinstance(SlackAdapter(), ChannelAdapter)  # runtime_checkable
 ```
 
 `ChannelAdapter` is a `@runtime_checkable` Protocol — `isinstance` checks work
-without inheritance.
+without inheritance. **All seven members are required**: `isinstance` returns
+`False` for a class missing any of `channel_id`, `info`, `connect`, `disconnect`,
+`send`, `subscribe` or `health_check`. It checks that the names exist, not their
+signatures. For a base class with the lifecycle already written, see
+[`nodus-adapter-base`](https://pypi.org/project/nodus-adapter-base/).
 
 ---
 
@@ -97,16 +118,17 @@ without inheritance.
 from nodus_channels import ChannelRegistry
 
 registry = ChannelRegistry()
-registry.register(slack_adapter)
-registry.register(discord_adapter)
+registry.register(SlackAdapter())        # keyed by adapter.channel_id; replaces any earlier one
 
 adapter = registry.get("slack")          # ChannelAdapter | None
-all_adapters = registry.list_all()       # list[ChannelAdapter]
-registry.unregister("slack")
-len(registry)
+all_adapters = registry.list()           # list[ChannelAdapter]
+"slack" in registry                      # True
+registry.unregister("slack")             # True if it was registered
+len(registry)                            # 0
 ```
 
-Thread-safe — safe to register/unregister from multiple threads.
+Thread-safe — safe to register/unregister from multiple threads. `register()`
+does not check the adapter against the protocol.
 
 ---
 
@@ -117,21 +139,27 @@ from nodus_channels import HealthMonitor, ChannelHealth
 
 monitor = HealthMonitor()
 monitor.record_success("slack")
-monitor.record_failure("discord", reason="connection refused")
+monitor.record_failure("discord", "connection refused")
 
 snap = monitor.snapshot("slack")
-# snap.status     → ChannelHealth.CONNECTED
-# snap.failure_count → 0
-# snap.last_error    → None
+print(snap.status, snap.failure_count, snap.last_error)    # connected 0 None
 
 snap2 = monitor.snapshot("discord")
-# snap2.status → ChannelHealth.DEGRADED or DISCONNECTED
+print(snap2.status, snap2.failure_count, snap2.last_error) # degraded 1 connection refused
 ```
 
-Health status transitions:
-- `CONNECTED` — no recent failures
-- `DEGRADED` — some failures, but also recent successes
-- `DISCONNECTED` — only failures, no recent success
+A `HealthSnapshot` has `channel_id`, `status`, `last_success`, `failure_count`
+(consecutive failures since the last success), `last_error`, and an `is_healthy`
+property. `monitor.all_snapshots()` and `monitor.is_healthy(channel_id)` cover
+every tracked channel.
+
+Status is driven by the count of consecutive failures:
+- `record_success()` sets `CONNECTED` and resets the count to 0.
+- `record_failure()` sets `DEGRADED` at 3 consecutive failures and
+  `DISCONNECTED` at 10. Below 3 the status is left as it was, so a `CONNECTED`
+  channel stays `CONNECTED` for its first two failures — except a channel with no
+  history, which becomes `DEGRADED` on its first failure.
+- `snapshot()` of a channel never recorded is `DISCONNECTED`.
 
 ---
 
