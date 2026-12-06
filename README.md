@@ -163,6 +163,31 @@ Status is driven by the count of consecutive failures:
 
 ---
 
+## Compatibility
+
+Other packages are built on these names: `nodus-adapter-base` (and through it
+claw's adapters), `nodus-delivery`, and claw itself. A change here can break
+them while this package's own tests stay green, so judge it by what an existing
+user of the names sees:
+
+| Change | Effect on existing code | Kind |
+|---|---|---|
+| New field **with a default, at the end** of a type | None; positional and keyword construction still work | Compatible |
+| New field **without a default**, or inserted before existing ones | Every construction that omits it, or passes fields positionally, breaks | Breaking |
+| Field removed, renamed or retyped | Code that reads or sets it breaks | Breaking |
+| New `ChannelAdapter` member | Every existing adapter stops passing `isinstance(x, ChannelAdapter)` | Breaking |
+| A `ChannelAdapter` member's signature changes | `isinstance` still passes (it checks names only), but callers and adapters disagree | Breaking |
+| `HealthMonitor` thresholds or transitions change | Adapters and managers reading `status` / `is_healthy` behave differently | Breaking (behaviour) |
+| New public name (type, function) | None | Compatible |
+
+Before 1.0, a compatible change takes a patch release and a breaking change a
+minor release (0.x → 0.x+1). A breaking change's CHANGELOG entry opens by saying
+what breaks. CI runs nodus-adapter-base's and nodus-delivery's test suites
+against every change (the `dependents` job), which catches most of these before
+they merge.
+
+---
+
 ## Design
 
 - **No required dependencies.** Pure stdlib (`threading`, `dataclasses`,

@@ -7,6 +7,18 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`py.typed`.** The package already had type hints, but without this marker mypy
+  and other type checkers ignored them in an installed copy. nodus-adapter-base
+  0.2.1 ships `py.typed` too, so type checkers now follow its signatures into this
+  package's types.
+- **PyPI metadata.** Adds classifiers (Python 3.11–3.13, `Typing :: Typed`), keywords,
+  and Changelog and Issues links. `license` is now the SPDX expression `"MIT"` rather
+  than the deprecated `{ text = ... }` table.
+- **README: "Compatibility".** Lists which changes to the types, the `ChannelAdapter`
+  protocol and `HealthMonitor` break the packages built on them.
+
 ---
 
 ## [0.1.0] — 2026-05-30

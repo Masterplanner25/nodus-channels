@@ -7,10 +7,25 @@ name = "nodus-channels"
 version = "0.1.0"
 description = "Multi-channel messaging protocol and core types: Message, Peer, ChannelAdapter, HealthMonitor"
 authors = [{ name = "Shawn Knight" }]
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
+keywords = ["nodus", "channels", "messaging", "chat", "adapter", "protocol", "health"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications :: Chat",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.21"]
@@ -18,10 +33,15 @@ dev = ["pytest>=8.0", "pytest-asyncio>=0.21"]
 [project.urls]
 Homepage = "https://github.com/Masterplanner25/nodus-channels"
 Repository = "https://github.com/Masterplanner25/nodus-channels"
+Changelog = "https://github.com/Masterplanner25/nodus-channels/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Masterplanner25/nodus-channels/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["nodus_channels*"]
+
+[tool.setuptools.package-data]
+nodus_channels = ["py.typed"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
