@@ -145,7 +145,7 @@ snap = monitor.snapshot("slack")
 print(snap.status, snap.failure_count, snap.last_error)    # connected 0 None
 
 snap2 = monitor.snapshot("discord")
-print(snap2.status, snap2.failure_count, snap2.last_error) # degraded 1 connection refused
+print(snap2.status, snap2.failure_count, snap2.last_error) # disconnected 1 connection refused (never succeeded)
 ```
 
 A `HealthSnapshot` has `channel_id`, `status`, `last_success`, `failure_count`
@@ -155,10 +155,13 @@ every tracked channel.
 
 Status is driven by the count of consecutive failures:
 - `record_success()` sets `CONNECTED` and resets the count to 0.
-- `record_failure()` sets `DEGRADED` at 3 consecutive failures and
-  `DISCONNECTED` at 10. Below 3 the status is left as it was, so a `CONNECTED`
-  channel stays `CONNECTED` for its first two failures — except a channel with no
-  history, which becomes `DEGRADED` on its first failure.
+- `record_failure()`, for a channel that has succeeded before, sets `DEGRADED` at
+  3 consecutive failures and `DISCONNECTED` at 10. Below 3 the status is left as
+  it was, so a `CONNECTED` channel stays `CONNECTED` for its first two failures.
+- A channel that has **never** succeeded stays `DISCONNECTED` however many times
+  it fails: `DEGRADED` means "recent failures, still operating", and it has never
+  operated. Its `failure_count` and `last_error` still update. Through 0.1.0 such
+  a channel became `DEGRADED` on its first failure (#3).
 - `snapshot()` of a channel never recorded is `DISCONNECTED`.
 
 ---

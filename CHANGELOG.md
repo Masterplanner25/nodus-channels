@@ -7,6 +7,24 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+**A status can change for the same calls:** a channel that has never succeeded now
+reports `DISCONNECTED` after a failure, where 0.1.0 reported `DEGRADED`. Under the
+README's Compatibility rules that is a behaviour change, so the next release is a
+minor (0.2.0).
+
+### Changed
+
+- **#3: a channel that has never succeeded stays `DISCONNECTED`.**
+  `HealthMonitor.record_failure` left the status unchanged below the degraded
+  threshold, and for a channel with no history it fell back to `DEGRADED`. So one
+  failure moved an unknown channel from `DISCONNECTED`, which `snapshot()` reports
+  for it, to `DEGRADED` ("recent failures, still operating"), though it had never
+  operated, while a connected channel stayed `CONNECTED` until its third failure.
+  Now a channel with no success on record is `DISCONNECTED` however often it
+  fails; `failure_count` and `last_error` still update. After its first success it
+  follows the thresholds as before. `is_healthy` is unchanged (`False` for both).
+  nodus-adapter-base and nodus-delivery read no status values; both suites pass.
+
 ### Added
 
 - **`py.typed`.** The package already had type hints, but without this marker mypy

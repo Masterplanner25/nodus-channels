@@ -68,16 +68,26 @@ class HealthMonitor:
             }
 
     def record_failure(self, channel_id: str, error: str) -> None:
-        """Record a failed operation for *channel_id*."""
+        """Record a failed operation for *channel_id*.
+
+        A channel that has never had a success stays ``DISCONNECTED``, which is
+        what :meth:`snapshot` reports for it before any record: ``DEGRADED``
+        means "recent failures, still operating", and it has never operated.
+        Once it has succeeded, consecutive failures move it to ``DEGRADED`` at
+        3 and ``DISCONNECTED`` at 10. Through 0.1.0 a channel with no history
+        became ``DEGRADED`` on its first failure (#3).
+        """
         with self._lock:
             prev = self._state.get(channel_id, {})
             count = prev.get("failure_count", 0) + 1
-            if count >= self._DEAD_THRESHOLD:
+            if prev.get("last_success") is None:
+                status = ChannelHealth.DISCONNECTED
+            elif count >= self._DEAD_THRESHOLD:
                 status = ChannelHealth.DISCONNECTED
             elif count >= self._DEGRADED_THRESHOLD:
                 status = ChannelHealth.DEGRADED
             else:
-                status = prev.get("status", ChannelHealth.DEGRADED)
+                status = prev["status"]
             self._state[channel_id] = {
                 "status": status,
                 "last_success": prev.get("last_success"),
