@@ -31,13 +31,26 @@ cd C:\dev\nodus-channels
 ```
 
 The language repo's `.venv` has this package installed editable, with `pytest-asyncio`
-(`asyncio_mode = "auto"`). **There is no CI in this repo**: a local run is the only
-check before merge. Ruff is not configured here and `ruff check .` reports two E701
-lines in `tests/test_registry.py`.
+(`asyncio_mode = "auto"`). Ruff is not configured here and `ruff check .` reports two
+E701 lines in `tests/test_registry.py`.
 
-After changing a type's fields or the protocol, run the dependents' suites too:
-`C:\dev\nodus-adapters` (`python -m pytest -q` from the repo root) and
-`C:\dev\nodus-delivery`.
+**CI** (`.github/workflows/ci.yml`, since 2026-12-06) has two jobs:
+- **`test`**, the required status check on `main` (branches up to date, applied to
+  admins). It runs pytest on Python 3.11, 3.12 and 3.13, the versions the classifiers
+  list, so a new classifier needs a matching version in the job. It builds the wheel and
+  sdist and runs `twine check`. Then, from `/tmp`, it installs the wheel and checks
+  three things: it imports with no dependencies, it ships `py.typed` and `LICENSE`, and
+  a minimal adapter passes `isinstance(..., ChannelAdapter)`. If the job is renamed, the
+  protection rule has to change with it.
+- **`dependents`**, not required. It installs this checkout, then clones the `main` of
+  nodus-adapters and nodus-delivery and runs their suites against it. A failure there
+  usually means a breaking change here; it can also mean their `main` is broken.
+
+After changing a type's fields or the protocol, run the dependents' suites locally too:
+`C:\dev\nodus-adapters\base` (from `base/`: run from the repo root, its 5 async tests
+fail because the pytest config lives in `base/pyproject.toml`) and
+`C:\dev\nodus-delivery`. The README's "Compatibility" section says which changes break
+them.
 
 ## Rules
 
