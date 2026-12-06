@@ -7,10 +7,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+---
+
+## [0.2.0] — 2026-12-06
+
 **A status can change for the same calls:** a channel that has never succeeded now
 reports `DISCONNECTED` after a failure, where 0.1.0 reported `DEGRADED`. Under the
-README's Compatibility rules that is a behaviour change, so the next release is a
-minor (0.2.0).
+README's Compatibility rules that is a behaviour change, which is why this is a
+minor release.
 
 ### Changed
 
@@ -90,4 +94,5 @@ optional.)*
 
 - **No required dependencies** — pure stdlib.
 
+[0.2.0]: https://github.com/Masterplanner25/nodus-channels/releases/tag/v0.2.0
 [0.1.0]: https://pypi.org/project/nodus-channels/0.1.0/
