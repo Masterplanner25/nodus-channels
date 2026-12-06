@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nodus-channels"
-version = "0.1.0"
+version = "0.2.0"
 description = "Multi-channel messaging protocol and core types: Message, Peer, ChannelAdapter, HealthMonitor"
 authors = [{ name = "Shawn Knight" }]
 license = "MIT"

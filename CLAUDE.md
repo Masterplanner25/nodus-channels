@@ -72,8 +72,8 @@ them.
 
 ## Release
 
-Published on PyPI (0.1.0). There is **no git tag and no GitHub release** for 0.1.0;
-`CHANGELOG.md` links 0.1.0 to its PyPI page.
+Published on PyPI (0.1.0, 0.2.0). There is **no git tag and no GitHub release** for
+0.1.0; `CHANGELOG.md` links 0.1.0 to its PyPI page. `v0.2.0` has both.
 
 1. `CHANGELOG.md` `[Unreleased]` → `[X.Y.Z] — date`; bump `pyproject.toml`, the README
    Status line and `llms.txt`.
