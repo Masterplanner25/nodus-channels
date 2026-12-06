@@ -1,3 +1,5 @@
+import pytest
+
 from nodus_channels import ChannelHealth, HealthMonitor
 
 
@@ -84,3 +86,40 @@ def test_health_snapshot_is_healthy_property():
     m.record_failure("ch", "down")
     m.record_failure("ch", "down")
     assert m.snapshot("ch").is_healthy is False
+
+
+# ── #3: a channel that has never succeeded ────────────────────────────────────
+
+@pytest.mark.parametrize("failures", [1, 2, 3, 9, 10, 15])
+def test_a_channel_that_never_succeeded_stays_disconnected(failures):
+    m = HealthMonitor()
+    for _ in range(failures):
+        m.record_failure("new", "err")
+    snap = m.snapshot("new")
+    # Through 0.1.0 the first failure made it DEGRADED ("still operating").
+    assert snap.status == ChannelHealth.DISCONNECTED
+    assert snap.failure_count == failures
+    assert snap.last_error == "err"
+    assert snap.last_success is None
+
+
+def test_after_a_success_failures_follow_the_thresholds():
+    m = HealthMonitor()
+    m.record_success("known")
+    seen = []
+    for _ in range(10):
+        m.record_failure("known", "err")
+        seen.append(m.snapshot("known").status)
+    assert seen == [ChannelHealth.CONNECTED] * 2 + [ChannelHealth.DEGRADED] * 7 + [
+        ChannelHealth.DISCONNECTED]
+
+
+def test_a_never_connected_channel_recovers_on_its_first_success():
+    m = HealthMonitor()
+    for _ in range(4):
+        m.record_failure("new", "err")
+    m.record_success("new")
+    snap = m.snapshot("new")
+    assert (snap.status, snap.failure_count, snap.last_error) == (ChannelHealth.CONNECTED, 0, None)
+    m.record_failure("new", "err")
+    assert m.snapshot("new").status == ChannelHealth.CONNECTED   # now follows the thresholds
